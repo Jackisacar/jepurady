@@ -10,6 +10,7 @@ export const emptySession = (gameId: string): Session => ({
   played: {},
   history: [],
   finals: {},
+  setupDone: false,
 })
 
 /** Scores are always derived from the history, so the board and the log cannot disagree. */

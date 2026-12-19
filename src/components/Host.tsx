@@ -63,6 +63,7 @@ export function Host({ game, onExit }: { game: Game; onExit: () => void }) {
             <button key={s.id} className={'tab' + (s.id === stageId ? ' active' : '')} aria-pressed={s.id === stageId} onClick={() => { apply((x) => ({ ...x, stage: s.id })); setOpen(null) }}>{s.label}</button>
           ))}
         </nav>
+        <button className="btn" onClick={() => apply((x) => ({ ...x, setupDone: false }))}>Teams ({session.teams.length})</button>
         <button className="btn" onClick={() => setDrawer((d) => !d)} aria-expanded={drawer}>Scoring &amp; history</button>
         <button className="btn" onClick={fresh}>New session</button>
       </header>
@@ -75,16 +76,26 @@ export function Host({ game, onExit }: { game: Game; onExit: () => void }) {
           <ClueModal key={openClue.k.id} cat={openClue.c} clue={openClue.k} session={session} apply={apply} onClose={() => setOpen(null)} />
         )}
         {drawer && <Drawer session={session} apply={apply} onClose={() => setDrawer(false)} />}
+        {session.setupDone === false && <TeamSetup session={session} apply={apply} />}
       </div>
 
       <footer className="scorestrip" aria-label="Scoreboard">
-        {session.teams.map((t) => (
-          <div key={t.id} className="team-score">
-            <span className="team-name">{t.name}</span>
-            <span className={'score' + (scoreOf(session, t.id) < 0 ? ' neg' : '')} data-testid={`score-${t.name}`}>{fmt(scoreOf(session, t.id))}</span>
-          </div>
-        ))}
-        {session.teams.length === 0 && <span className="muted">No teams yet — add some under Scoring &amp; history.</span>}
+        <div className="team-row">
+          {session.teams.map((t, i) => (
+            <div key={t.id} className="team-score">
+              <input
+                className="team-name-input"
+                aria-label={`Team ${i + 1} name`}
+                title={t.name}
+                value={t.name}
+                onChange={(e) => apply((s) => ({ ...s, teams: s.teams.map((x) => (x.id === t.id ? { ...x, name: e.target.value } : x)) }))}
+                onBlur={(e) => { if (!e.target.value.trim()) apply((s) => ({ ...s, teams: s.teams.map((x) => (x.id === t.id ? { ...x, name: `Team ${i + 1}` } : x)) })) }}
+              />
+              <span className={'score' + (scoreOf(session, t.id) < 0 ? ' neg' : '')} data-testid={`score-${t.name}`}>{fmt(scoreOf(session, t.id))}</span>
+            </div>
+          ))}
+          {session.teams.length === 0 && <span className="muted">No teams yet — use the Teams button.</span>}
+        </div>
         <button className="btn undo" disabled={!session.history.length} onClick={() => apply(undoLast)}>
           ↶ Undo last{session.history.length ? `: ${teamName(session.teams, session.history.at(-1)!.teamId)} ${signed(session.history.at(-1)!.amount)}` : ''}
         </button>
@@ -325,6 +336,56 @@ function FinalPanel({ final, session, apply }: { final: FinalRound; session: Ses
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+function TeamSetup({ session, apply }: { session: Session; apply: (f: (s: Session) => Session) => void }) {
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const inputs = useRef<Record<string, HTMLInputElement | null>>({})
+  useEffect(() => {
+    if (focusId) {
+      inputs.current[focusId]?.focus()
+      inputs.current[focusId]?.select()
+      setFocusId(null)
+    }
+  }, [focusId, session.teams])
+  const add = () => {
+    const id = uid()
+    apply((s) => ({ ...s, teams: [...s.teams, { id, name: `Team ${s.teams.length + 1}` }] }))
+    setFocusId(id)
+  }
+  const done = () => apply((s) => ({ ...s, setupDone: true, teams: s.teams.map((t, i) => (t.name.trim() ? t : { ...t, name: `Team ${i + 1}` })) }))
+  return (
+    <div className="overlay setup-overlay">
+      <div className="setup" role="dialog" aria-modal="true" aria-label="Team setup">
+        <h2>Set up teams</h2>
+        <p className="muted">Add as many teams as you need and name them. You can rename teams any time, even mid-game; scores and history stay with the team.</p>
+        <div className="setup-list">
+          {session.teams.map((t, i) => {
+            const used = session.history.some((e) => e.teamId === t.id)
+            return (
+              <div key={t.id} className="row">
+                <span className="num">{i + 1}</span>
+                <input
+                  ref={(el) => { inputs.current[t.id] = el }}
+                  className="grow"
+                  aria-label={`Team ${i + 1} name`}
+                  value={t.name}
+                  onChange={(e) => apply((s) => ({ ...s, teams: s.teams.map((x) => (x.id === t.id ? { ...x, name: e.target.value } : x)) }))}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (i === session.teams.length - 1) add() } }}
+                />
+                <button className="icon danger" disabled={used} aria-label={`Remove ${t.name}`} title={used ? 'Teams with score history cannot be removed' : 'Remove team'} onClick={() => apply((s) => ({ ...s, teams: s.teams.filter((x) => x.id !== t.id) }))}>✕</button>
+              </div>
+            )
+          })}
+        </div>
+        <div className="row">
+          <button className="btn add-team" onClick={add}>＋ Add team</button>
+          <span className="spacer" />
+          <button className="btn primary big" disabled={!session.teams.length} onClick={done}>Start game →</button>
+        </div>
+      </div>
     </div>
   )
 }

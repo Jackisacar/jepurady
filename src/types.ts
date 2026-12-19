@@ -49,4 +49,6 @@ export interface Session {
   finals: Record<string, FinalState>
   /** last viewed round or final id */
   stage?: string
+  /** false = show team setup first; missing on older sessions = already set up */
+  setupDone?: boolean
 }
