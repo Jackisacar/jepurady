@@ -3,6 +3,7 @@ import { uid } from '../lib/ids'
 import { addEntry, clueEntry, emptySession, finalEntry, scoreOf, teamName, undoLast } from '../lib/scoring'
 import { loadSession, saveSession } from '../lib/storage'
 import type { Category, Clue, FinalRound, FinalState, Game, Session } from '../types'
+import { Icon } from './Icon'
 import { RichView } from './MathText'
 
 const fmt = (n: number) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US')
@@ -34,6 +35,7 @@ export function Host({ game, onExit }: { game: Game; onExit: () => void }) {
 
   const [open, setOpen] = useState<{ round: string; cat: string; clue: string } | null>(null)
   const [drawer, setDrawer] = useState(false)
+  const [drawerTeam, setDrawerTeam] = useState('')
 
   if (!session) return <div className="host"><p className="muted pad">Loading…</p></div>
 
@@ -56,7 +58,7 @@ export function Host({ game, onExit }: { game: Game; onExit: () => void }) {
   return (
     <div className="host">
       <header className="topbar host-top">
-        <button className="btn" onClick={onExit}>← Exit</button>
+        <button className="btn" onClick={onExit}><Icon name="back" /> Exit</button>
         <h1 className="host-title">{game.title}</h1>
         <nav className="stage-tabs" aria-label="Rounds">
           {stages.map((s) => (
@@ -75,7 +77,7 @@ export function Host({ game, onExit }: { game: Game; onExit: () => void }) {
         {openClue && (
           <ClueModal key={openClue.k.id} cat={openClue.c} clue={openClue.k} session={session} apply={apply} onClose={() => setOpen(null)} />
         )}
-        {drawer && <Drawer session={session} apply={apply} onClose={() => setDrawer(false)} />}
+        {drawer && <Drawer key={drawerTeam} initialTeam={drawerTeam} session={session} apply={apply} onClose={() => setDrawer(false)} />}
         {session.setupDone === false && <TeamSetup session={session} apply={apply} />}
       </div>
 
@@ -92,12 +94,13 @@ export function Host({ game, onExit }: { game: Game; onExit: () => void }) {
                 onBlur={(e) => { if (!e.target.value.trim()) apply((s) => ({ ...s, teams: s.teams.map((x) => (x.id === t.id ? { ...x, name: `Team ${i + 1}` } : x)) })) }}
               />
               <span className={'score' + (scoreOf(session, t.id) < 0 ? ' neg' : '')} data-testid={`score-${t.name}`}>{fmt(scoreOf(session, t.id))}</span>
+              <div className="lectern-actions"><button className="btn small" aria-label={`Adjust score for ${t.name}`} onClick={() => { setDrawerTeam(t.id); setDrawer(true) }}>Adjust</button></div>
             </div>
           ))}
           {session.teams.length === 0 && <span className="muted">No teams yet — use the Teams button.</span>}
         </div>
         <button className="btn undo" disabled={!session.history.length} onClick={() => apply(undoLast)}>
-          ↶ Undo last{session.history.length ? `: ${teamName(session.teams, session.history.at(-1)!.teamId)} ${signed(session.history.at(-1)!.amount)}` : ''}
+          <Icon name="undo" /> Undo last{session.history.length ? `: ${teamName(session.teams, session.history.at(-1)!.teamId)} ${signed(session.history.at(-1)!.amount)}` : ''}
         </button>
       </footer>
     </div>
@@ -122,7 +125,7 @@ function Board({ round, played, onOpen }: { round: Category[]; played: Session['
             return (
               <button key={k.id} className={'tile' + (done ? ' played' : '')} onClick={() => onOpen(c, k)} aria-label={`${c.name} for ${k.value}${done ? ', played' : ''}`}>
                 <span className="tile-value">{k.value}</span>
-                {done && <span className="tile-badge">✓ played</span>}
+                {done && <span className="tile-badge"><Icon name="check" size={12} /> Played</span>}
               </button>
             )
           }),
@@ -149,7 +152,7 @@ function ClueModal({ cat, clue, session, apply, onClose }: { cat: Category; clue
       <div className="modal-head">
         <span className="modal-cat">{cat.name}</span>
         <span className="modal-value">{clue.value}</span>
-        {played && <span className="badge">✓ already played</span>}
+        {played && <span className="badge"><Icon name="check" size={12} /> Already played</span>}
         <button ref={closeBtn} className="btn" onClick={onClose}>Back to board</button>
       </div>
       <div className="modal-body">
@@ -173,8 +176,8 @@ function ClueModal({ cat, clue, session, apply, onClose }: { cat: Category; clue
                   <span className="scored">{e.amount >= 0 ? 'Awarded' : 'Deducted'} {signed(e.amount)}</span>
                 ) : (
                   <>
-                    <button className="btn good" aria-label={`Award ${clue.value} to ${t.name}`} onClick={() => score(t.id, 1)}>+ {clue.value}</button>
-                    <button className="btn bad" aria-label={`Deduct ${clue.value} from ${t.name}`} onClick={() => score(t.id, -1)}>− {clue.value}</button>
+                    <button className="btn good" aria-label={`Correct: award ${clue.value} to ${t.name}`} onClick={() => score(t.id, 1)}>Correct +{clue.value}</button>
+                    <button className="btn bad" aria-label={`Incorrect: deduct ${clue.value} from ${t.name}`} onClick={() => score(t.id, -1)}>Incorrect −{clue.value}</button>
                   </>
                 )}
               </div>
@@ -187,8 +190,8 @@ function ClueModal({ cat, clue, session, apply, onClose }: { cat: Category; clue
   )
 }
 
-function Drawer({ session, apply, onClose }: { session: Session; apply: (f: (s: Session) => Session) => void; onClose: () => void }) {
-  const [teamId, setTeamId] = useState('')
+function Drawer({ session, apply, onClose, initialTeam }: { initialTeam?: string; session: Session; apply: (f: (s: Session) => Session) => void; onClose: () => void }) {
+  const [teamId, setTeamId] = useState(initialTeam ?? '')
   const [kind, setKind] = useState<'bonus' | 'adjust'>('bonus')
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
@@ -254,7 +257,7 @@ function Drawer({ session, apply, onClose }: { session: Session; apply: (f: (s: 
           </tbody>
         </table>
       )}
-      <button className="btn" disabled={!session.history.length} onClick={() => apply(undoLast)}>↶ Undo last action</button>
+      <button className="btn" disabled={!session.history.length} onClick={() => apply(undoLast)}><Icon name="undo" /> Undo last action</button>
     </aside>
   )
 }
@@ -381,7 +384,7 @@ function TeamSetup({ session, apply }: { session: Session; apply: (f: (s: Sessio
           })}
         </div>
         <div className="row">
-          <button className="btn add-team" onClick={add}>＋ Add team</button>
+          <button className="btn add-team" onClick={add}><Icon name="plus" /> Add team</button>
           <span className="spacer" />
           <button className="btn primary big" disabled={!session.teams.length} onClick={done}>Start game →</button>
         </div>

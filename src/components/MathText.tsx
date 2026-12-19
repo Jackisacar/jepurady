@@ -2,6 +2,7 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { Fragment, type ReactNode } from 'react'
 import { tokenize } from '../lib/mathParse'
+import { Icon } from './Icon'
 import type { Content } from '../types'
 
 type Rendered = { html: string } | { error: string }
@@ -58,7 +59,7 @@ export function MathText({ text }: { text: string }) {
       const node = (
         <span key={i} className="math-error" role="alert" title={r.error}>
           <code>{t.raw}</code>
-          <span className="math-error-msg"> ⚠ {r.error}</span>
+          <span className="math-error-msg"> <Icon name="warn" size={12} /> {r.error}</span>
         </span>
       )
       if (display) {

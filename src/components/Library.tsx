@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Game } from '../types'
+import { Icon } from './Icon'
 
 interface Props {
   games: Game[]
@@ -47,7 +48,7 @@ export function Library(p: Props) {
               <p className="muted">{g.rounds.length} round{g.rounds.length === 1 ? '' : 's'} · {count(g)} clues{g.finals.length ? ` · ${g.finals.length} final` : ''}</p>
               <p className="muted small-text">Edited {new Date(g.updatedAt).toLocaleString()}</p>
               <div className="row wrap">
-                <button className="btn primary small" onClick={() => p.onHost(g.id)}>▶ Host</button>
+                <button className="btn primary small" onClick={() => p.onHost(g.id)}><Icon name="play" size={13} /> Host</button>
                 <button className="btn small" onClick={() => p.onOpen(g.id)}>Edit</button>
                 <button className="btn small" onClick={() => p.onDuplicate(g.id)}>Duplicate</button>
                 <button className="btn small" onClick={() => p.onExport(g.id)}>Export</button>

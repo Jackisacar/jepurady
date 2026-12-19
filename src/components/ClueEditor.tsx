@@ -151,6 +151,7 @@ export function ClueEditor({ catName, clue, isNew, position, onSave, onClose, on
               </span>
             )}
             <span className="spacer" />
+            <span className="kbd" aria-hidden="true">Ctrl+Enter save · Ctrl+Shift+Enter save &amp; next</span>
             <button className="btn" onClick={tryClose}>
               Cancel
             </button>

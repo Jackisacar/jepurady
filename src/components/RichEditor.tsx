@@ -4,6 +4,7 @@ import { fileToDataUrl } from '../lib/images'
 import { caretInMath } from '../lib/mathParse'
 import { move } from '../lib/model'
 import type { Block, Content } from '../types'
+import { Icon } from './Icon'
 import { findMathErrors, RichView } from './MathText'
 
 /** `|` marks where the caret lands. Wrapping `$` is added automatically outside math. */
@@ -165,7 +166,7 @@ export function RichEditor({ label, content, onChange, autoFocus, showPreview = 
         <div className="field-label">{label}</div>
         <div className="re-actions">
           <button type="button" className="btn small" aria-expanded={eqOpen} onClick={() => setEqOpen((o) => !o)}>
-            ∑ Insert equation
+            <Icon name="sigma" /> Insert equation
           </button>
           <button
             type="button"
@@ -177,7 +178,7 @@ export function RichEditor({ label, content, onChange, autoFocus, showPreview = 
               pickImage()
             }}
           >
-            🖼 Add image
+            <Icon name="image" /> Add image
           </button>
         </div>
       </div>

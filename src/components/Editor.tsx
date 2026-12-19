@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { move, newCategory, newClue, newFinal, newRound } from '../lib/model'
 import type { Category, Clue, Game } from '../types'
 import { ClueEditor } from './ClueEditor'
+import { Icon } from './Icon'
 import { RichEditor } from './RichEditor'
 
 type Sel = { kind: 'round'; id: string } | { kind: 'final'; id: string }
@@ -18,7 +19,7 @@ interface Props {
 
 const preview = (c: Clue['question']) => {
   const t = c.find((b) => b.type === 'text' && b.text.trim())
-  const s = t && t.type === 'text' ? t.text.replace(/\s+/g, ' ').trim() : c.some((b) => b.type === 'image') ? '🖼 image' : ''
+  const s = t && t.type === 'text' ? t.text.replace(/\s+/g, ' ').trim() : c.some((b) => b.type === 'image') ? 'Image' : ''
   return s.length > 60 ? s.slice(0, 58) + '…' : s
 }
 const ok = (m: string) => window.confirm(m)
@@ -68,11 +69,11 @@ export function Editor({ game, saving, update, onExit, onHost, onExport }: Props
   return (
     <div className="editor">
       <header className="topbar">
-        <button className="btn" onClick={onExit}>← Games</button>
+        <button className="btn" onClick={onExit}><Icon name="back" /> Games</button>
         <input className="title-input" aria-label="Game title" value={game.title} onChange={(e) => update((g) => void (g.title = e.target.value))} />
         <span className="status" aria-live="polite">{saving ? 'Saving…' : 'All changes saved'}</span>
         <button className="btn" onClick={onExport}>Export JSON</button>
-        <button className="btn primary" onClick={onHost}>▶ Host this game</button>
+        <button className="btn primary" onClick={onHost}><Icon name="play" /> Host this game</button>
       </header>
       <div className="editor-body">
         <nav className="outline" aria-label="Rounds">
@@ -133,7 +134,7 @@ export function Editor({ game, saving, update, onExit, onHost, onExport }: Props
                     if (!k)
                       return (
                         <button key={`${cat.id}-${r}`} className={'tile add' + (r === cat.clues.length ? ' first' : '')} onClick={() => addClue(cat)} aria-label={`Add question to ${cat.name}`}>
-                          <span className="plus">＋</span>
+                          <span className="plus"><Icon name="plus" size={20} /></span>
                           <span className="add-label">Add question</span>
                         </button>
                       )
